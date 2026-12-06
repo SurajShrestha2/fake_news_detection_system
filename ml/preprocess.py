@@ -10,6 +10,8 @@ nltk.download("wordnet", quiet=True)
 stop_words = set(stopwords.words("english"))
 lemmatizer = WordNetLemmatizer()
 
+lemma_cache = {}
+
 
 def remove_datelines(text):
     # remove the publisher name at the start, like "WASHINGTON (Reuters) -"
@@ -42,7 +44,10 @@ def clean_text(text):
             continue
         if len(word) < 2:
             continue
-        words.append(lemmatizer.lemmatize(word))
+        # only lemmatize a word the first time we see it
+        if word not in lemma_cache:
+            lemma_cache[word] = lemmatizer.lemmatize(word)
+        words.append(lemma_cache[word])
 
     return " ".join(words)
 
