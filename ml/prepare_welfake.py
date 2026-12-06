@@ -32,11 +32,18 @@ print("After dropping short articles:", len(df))
 # remove duplicates BEFORE splitting
 df = df.drop_duplicates(subset=["title", "raw_text"])
 df = df.drop_duplicates(subset=["raw_text"])
-print("After dropping duplicates:", len(df))
 
+
+print("After dropping duplicates:", len(df))
 # make the cleaned text (this takes a minute or two)
 print("Cleaning text...")
 df["cleaned_text"] = df["raw_text"].apply(clean_text)
+
+
+# also remove articles that look the same after cleaning
+# (same words, only spacing or case was different)
+df = df.drop_duplicates(subset=["cleaned_text"])
+print("After cleaned_text dedupe:", len(df))
 
 # keep only the columns we need
 df = df[["title", "raw_text", "cleaned_text", "label"]]
@@ -62,3 +69,17 @@ print("Val:", len(val))
 print("Test:", len(test))
 print("Train labels (0=FAKE, 1=REAL):")
 print(train["label"].value_counts())
+
+
+# save a split log: which original row went to which split
+log_parts = []
+for name, part in [("train", train), ("val", val), ("test", test)]:
+    # part.index is the row number in the original WELFake file
+    log_parts.append(pd.DataFrame({"original_row": part.index, "split": name}))
+split_log = pd.concat(log_parts)
+
+# write down the seed we used
+split_log["seed"] = 42
+
+split_log.to_csv(os.path.join(out_folder, "split_log.csv"), index=False)
+print("Split log saved:", len(split_log))
